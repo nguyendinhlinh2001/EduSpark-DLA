@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EduSpark - Học tập mỗi ngày</title>
+    <meta name="theme-color" content="#6c63d8" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%236c63d8'/%3E%3Cpath d='M14 23l18-9 18 9-18 9-18-9Z' fill='none' stroke='white' stroke-width='4'/%3E%3Cpath d='M21 29v11c0 5 5 8 11 8s11-3 11-8V29M50 24v13' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="EduSpark trang chủ">
+        <span class="brand-mark">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.2 12 3l8 4.2-8 4.2L4 7.2Z"/><path d="M7 10v5.2c0 1.7 2.2 3.3 5 3.3s5-1.6 5-3.3V10"/><path d="M20 8v6"/></svg>
+        </span>
+        <span>EduSpark</span>
+      </a>
+
+      <nav class="nav" aria-label="Điều hướng chính">
+        <button class="nav-item active" data-view="home">
+          <svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9h13v-9"/><path d="M9.5 19v-5h5v5"/></svg>
+          <span>Trang chủ</span>
+        </button>
+        <button class="nav-item" data-view="learn">
+          <svg viewBox="0 0 24 24"><path d="m3 7 9-4 9 4-9 4-9-4Z"/><path d="M7 9v6c0 2 2.2 3.5 5 3.5s5-1.5 5-3.5V9"/><path d="M21 8v6"/></svg>
+          <span>Khóa học</span>
+        </button>
+        <button class="nav-item" data-view="practice">
+          <svg viewBox="0 0 24 24"><path d="M5 3h14v18H5z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
+          <span>Bài tập</span>
+        </button>
+        <button class="nav-item" data-view="progress">
+          <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+          <span>Tiến độ</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <button class="nav-item" data-view="settings">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 1.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V20h-2.6v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1L7.6 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H6v-2.6h.5a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9L7.6 8l1.8-1.8.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5V5H15v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 8l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.1V14h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+          <span>Cài đặt</span>
+        </button>
+        <button class="profile" id="profileButton">
+          <span class="avatar">MN</span>
+          <span class="profile-copy"><strong>Minh Ngọc</strong><small>Học sinh</small></span>
+          <svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="grade-picker">
+          <span>Lớp học</span>
+          <button id="gradeButton" aria-expanded="false">
+            <strong id="gradeLabel">Lớp 6</strong>
+            <svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg>
+          </button>
+          <div class="grade-menu" id="gradeMenu"></div>
+        </div>
+
+        <div class="top-actions">
+          <button class="icon-button" id="searchButton" aria-label="Tìm kiếm">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg>
+          </button>
+          <button class="icon-button notification" id="notifyButton" aria-label="Thông báo">
+            <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z"/><path d="M10 21h4"/></svg>
+            <span></span>
+          </button>
+        </div>
+      </header>
+
+      <div class="content">
+        <section class="welcome">
+          <div>
+            <p class="eyebrow">CHÀO BUỔI TỐI, MINH NGỌC!</p>
+            <h1>Hôm nay con muốn học gì?</h1>
+          </div>
+          <div class="streak">
+            <span class="flame">🔥</span>
+            <div><strong>7 ngày</strong><small>Chuỗi học tập</small></div>
+          </div>
+        </section>
+
+        <section class="subjects-section">
+          <div class="section-heading">
+            <h2>Môn học của con</h2>
+            <button class="text-button" id="viewAllSubjects">Xem tất cả <span>→</span></button>
+          </div>
+          <div class="subject-grid" id="subjectGrid"></div>
+        </section>
+
+        <section class="bottom-grid">
+          <article class="continue-card">
+            <div class="section-heading">
+              <h2>Tiếp tục học</h2>
+              <button class="text-button" id="viewAllCourses">Xem tất cả <span>→</span></button>
+            </div>
+            <div class="course-card">
+              <div class="course-art math-art">
+                <div class="art-grid"></div>
+                <div class="formula">x² + y² = r²</div>
+                <span class="planet planet-one"></span>
+                <span class="planet planet-two"></span>
+              </div>
+              <div class="course-info">
+                <div class="course-meta"><span class="subject-dot">Toán</span><span>Lớp 6</span></div>
+                <h3>Số nguyên &amp; phép tính</h3>
+                <p>Bài 4: Phép nhân số nguyên</p>
+                <div class="progress-row">
+                  <div class="progress-track"><span style="width:68%"></span></div>
+                  <strong>68%</strong>
+                </div>
+              </div>
+              <button class="play-button" id="continueButton" aria-label="Tiếp tục bài học">
+                <svg viewBox="0 0 24 24"><path d="m9 7 8 5-8 5V7Z"/></svg>
+              </button>
+            </div>
+          </article>
+
+          <aside class="today-card">
+            <div class="section-heading">
+              <h2>Lịch hôm nay</h2>
+              <button class="calendar-button" aria-label="Mở lịch">
+                <svg viewBox="0 0 24 24"><path d="M4 5h16v15H4zM8 3v4M16 3v4M4 9h16"/></svg>
+              </button>
+            </div>
+            <div class="schedule-list" id="scheduleList">
+              <div class="schedule-item">
+                <span class="time">18:30</span>
+                <span class="schedule-line purple"></span>
+                <div><strong>Luyện tập Toán</strong><small>15 phút</small></div>
+                <button class="mini-play" aria-label="Làm bài Toán"><svg viewBox="0 0 24 24"><path d="m9 7 8 5-8 5Z"/></svg></button>
+              </div>
+              <div class="schedule-item">
+                <span class="time">19:15</span>
+                <span class="schedule-line orange"></span>
+                <div><strong>Ôn từ vựng Tiếng Anh</strong><small>20 phút</small></div>
+                <button class="mini-play" aria-label="Làm bài Tiếng Anh"><svg viewBox="0 0 24 24"><path d="m9 7 8 5-8 5Z"/></svg></button>
+              </div>
+              <div class="schedule-item">
+                <span class="time">20:00</span>
+                <span class="schedule-line green"></span>
+                <div><strong>Đọc bài Văn</strong><small>30 phút</small></div>
+                <button class="mini-play" aria-label="Đọc bài Văn"><svg viewBox="0 0 24 24"><path d="m9 7 8 5-8 5Z"/></svg></button>
+              </div>
+            </div>
+          </aside>
+        </section>
+      </div>
+    </main>
+
+    <div class="lesson-overlay" id="lessonOverlay" aria-hidden="true">
+      <section class="lesson-panel" role="dialog" aria-modal="true" aria-labelledby="lessonTitle">
+        <header class="lesson-header">
+          <div>
+            <span id="lessonGrade">Lớp 6</span>
+            <h2 id="lessonTitle">Số nguyên &amp; phép tính</h2>
+          </div>
+          <button class="lesson-close" id="lessonClose" aria-label="Đóng">×</button>
+        </header>
+        <div class="lesson-tabs" role="tablist">
+          <button class="lesson-tab active" data-tab="roadmap">Lộ trình</button>
+          <button class="lesson-tab" data-tab="explain">Giải thích</button>
+          <button class="lesson-tab" data-tab="plan">Giáo án</button>
+        </div>
+        <div class="lesson-body" id="lessonBody"></div>
+      </section>
+    </div>
+    <div class="quiz-overlay" id="quizOverlay" aria-hidden="true">
+      <section class="quiz-panel" role="dialog" aria-modal="true" aria-labelledby="quizTitle">
+        <header class="quiz-header">
+          <div>
+            <span id="quizGrade">Lớp 6 • Toán học</span>
+            <h2 id="quizTitle">Kiểm tra 10 phút</h2>
+          </div>
+          <div class="quiz-timer" id="quizTimer">10:00</div>
+          <button class="lesson-close" id="quizClose" aria-label="Đóng">×</button>
+        </header>
+        <div class="quiz-progress"><span id="quizProgress"></span></div>
+        <div class="quiz-body" id="quizBody"></div>
+        <footer class="quiz-footer">
+          <button class="secondary-button" id="prevQuestion">Câu trước</button>
+          <button class="primary-button" id="nextQuestion">Câu tiếp</button>
+          <button class="primary-button" id="submitQuiz" hidden>Nộp bài để AI chấm</button>
+        </footer>
+      </section>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="./app.js"></script>
+  </body>
+</html>
