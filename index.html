@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%236c63d8'/%3E%3Cpath d='M14 23l18-9 18 9-18 9-18-9Z' fill='none' stroke='white' stroke-width='4'/%3E%3Cpath d='M21 29v11c0 5 5 8 11 8s11-3 11-8V29M50 24v13' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E" />
-    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./styles.css?v=3" />
   </head>
   <body>
     <aside class="sidebar">
@@ -78,7 +78,8 @@
         <section class="welcome">
           <div>
             <p class="eyebrow">CHÀO BUỔI TỐI, MINH NGỌC!</p>
-            <h1>Hôm nay con muốn học gì?</h1>
+            <h1>Học một chút, giỏi hơn mỗi ngày.</h1>
+            <p class="welcome-note">Chọn môn học để xem bài học và bắt đầu luyện tập.</p>
           </div>
           <div class="streak">
             <span class="flame">🔥</span>
@@ -110,16 +111,21 @@
               <div class="course-info">
                 <div class="course-meta"><span class="subject-dot">Toán</span><span>Lớp 6</span></div>
                 <h3>Số nguyên &amp; phép tính</h3>
-                <p>Bài 4: Phép nhân số nguyên</p>
+                <p>Bài học hôm nay · 10 phút</p>
                 <div class="progress-row">
                   <div class="progress-track"><span style="width:68%"></span></div>
                   <strong>68%</strong>
                 </div>
               </div>
-              <button class="play-button" id="continueButton" aria-label="Tiếp tục bài học">
+              <button class="play-button" id="continueButton" aria-label="Bắt đầu bài học">
                 <svg viewBox="0 0 24 24"><path d="m9 7 8 5-8 5V7Z"/></svg>
               </button>
             </div>
+            <button class="start-learning-button" id="startLearningButton">
+              <span class="start-icon">▶</span>
+              <span><strong>Bắt đầu học</strong><small>Vào bài học Toán lớp 6</small></span>
+              <span class="start-arrow">→</span>
+            </button>
           </article>
 
           <aside class="today-card">
@@ -134,19 +140,19 @@
                 <span class="time">18:30</span>
                 <span class="schedule-line purple"></span>
                 <div><strong>Luyện tập Toán</strong><small>15 phút</small></div>
-                <button class="mini-play" aria-label="Làm bài Toán"><svg viewBox="0 0 24 24"><path d="m9 7 8 5-8 5Z"/></svg></button>
+                <button class="mini-play" data-subject="Toán" aria-label="Làm bài Toán"><svg viewBox="0 0 24 24"><path d="m9 7 8 5-8 5Z"/></svg></button>
               </div>
               <div class="schedule-item">
                 <span class="time">19:15</span>
                 <span class="schedule-line orange"></span>
                 <div><strong>Ôn từ vựng Tiếng Anh</strong><small>20 phút</small></div>
-                <button class="mini-play" aria-label="Làm bài Tiếng Anh"><svg viewBox="0 0 24 24"><path d="m9 7 8 5-8 5Z"/></svg></button>
+                <button class="mini-play" data-subject="Anh" aria-label="Làm bài Tiếng Anh"><svg viewBox="0 0 24 24"><path d="m9 7 8 5-8 5Z"/></svg></button>
               </div>
               <div class="schedule-item">
                 <span class="time">20:00</span>
                 <span class="schedule-line green"></span>
                 <div><strong>Đọc bài Văn</strong><small>30 phút</small></div>
-                <button class="mini-play" aria-label="Đọc bài Văn"><svg viewBox="0 0 24 24"><path d="m9 7 8 5-8 5Z"/></svg></button>
+                <button class="mini-play" data-subject="Văn" aria-label="Đọc bài Văn"><svg viewBox="0 0 24 24"><path d="m9 7 8 5-8 5Z"/></svg></button>
               </div>
             </div>
           </aside>
@@ -165,10 +171,13 @@
         </header>
         <div class="lesson-tabs" role="tablist">
           <button class="lesson-tab active" data-tab="roadmap">Lộ trình</button>
-          <button class="lesson-tab" data-tab="explain">Giải thích</button>
+          <button class="lesson-tab" data-tab="explain">Bài học</button>
           <button class="lesson-tab" data-tab="plan">Giáo án</button>
         </div>
         <div class="lesson-body" id="lessonBody"></div>
+        <div class="lesson-actions" id="lessonActions">
+          <button class="primary-button" id="lessonStart">Học bài đầu tiên <span>→</span></button>
+        </div>
       </section>
     </div>
     <div class="quiz-overlay" id="quizOverlay" aria-hidden="true">
@@ -176,7 +185,7 @@
         <header class="quiz-header">
           <div>
             <span id="quizGrade">Lớp 6 • Toán học</span>
-            <h2 id="quizTitle">Kiểm tra 10 phút</h2>
+            <h2 id="quizTitle">Bài luyện tập 10 phút</h2>
           </div>
           <div class="quiz-timer" id="quizTimer">10:00</div>
           <button class="lesson-close" id="quizClose" aria-label="Đóng">×</button>
@@ -186,11 +195,11 @@
         <footer class="quiz-footer">
           <button class="secondary-button" id="prevQuestion">Câu trước</button>
           <button class="primary-button" id="nextQuestion">Câu tiếp</button>
-          <button class="primary-button" id="submitQuiz" hidden>Nộp bài để AI chấm</button>
+          <button class="primary-button" id="submitQuiz" hidden>Nộp bài để chấm</button>
         </footer>
       </section>
     </div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <script src="./app.js"></script>
+    <script src="./app.js?v=3"></script>
   </body>
 </html>

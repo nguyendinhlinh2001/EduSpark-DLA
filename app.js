@@ -13,6 +13,7 @@ let quizAnswers = [];
 let quizSeconds = 600;
 let quizTimerId = null;
 let quizActiveSubject = "Toán";
+let currentTopicIndex = 0;
 
 const questionBank = {
   Toán: [
@@ -125,6 +126,7 @@ function showToast(message) {
 function openLesson(subjectShort, subjectName) {
   const grade = Number(gradeLabel.textContent.replace(/\D/g, "")) || 6;
   currentSubject = subjectShort;
+  currentTopicIndex = 0;
   lessonGrade.textContent = `Lớp ${grade} • ${subjectName}`;
   lessonTitle.textContent = subjectName;
   lessonOverlay.classList.add("open");
@@ -196,7 +198,7 @@ function submitQuiz() {
   document.querySelector("#quizBody").innerHTML = `
     <div class="ai-result">
       <div class="result-score">${point}/10</div>
-      <h3>AI đã chấm bài</h3>
+      <h3>Đã chấm bài</h3>
       <p>Đúng ${score}/${questions.length} câu • ${point >= 8 ? "Làm bài rất tốt" : point >= 5 ? "Cần ôn thêm một chút" : "Nên xem lại phần kiến thức"}</p>
       <div class="ai-feedback">
         ${feedback.map((item, index) => `
@@ -217,29 +219,42 @@ function renderLessonTab(tab, subjectShort) {
   document.querySelectorAll(".lesson-tab").forEach((item) => item.classList.toggle("active", item.dataset.tab === tab));
   const grade = Number(gradeLabel.textContent.replace(/\D/g, "")) || 6;
   const topics = stageTopics(curriculum[subjectShort] || curriculum.Toán, grade);
+  const topic = topics[currentTopicIndex] || topics[0];
+  const actions = document.querySelector("#lessonActions");
 
   if (tab === "roadmap") {
     lessonBody.innerHTML = `<div class="roadmap-list">${topics.map((topic, index) => `
       <article class="roadmap-item">
         <span class="roadmap-number">${index + 1}</span>
         <div><strong>${topic[0]}</strong><p>${topic[1]}</p></div>
+        <button class="roadmap-learn" data-topic="${index}">Học bài →</button>
       </article>
     `).join("")}</div>`;
+    actions.hidden = false;
+    document.querySelector("#lessonStart").innerHTML = "Học bài đầu tiên <span>→</span>";
   }
 
   if (tab === "explain") {
-    lessonBody.innerHTML = topics.map((topic) => `
-      <article class="explain-box">
+    const explanations = {
+      Toán: ["Toán học bắt đầu từ việc hiểu mối quan hệ giữa các con số. Hãy đọc đề, xác định dữ kiện đã biết và chọn phép tính phù hợp.", "Nếu có 3 hộp, mỗi hộp 4 quả táo, ta cộng 4 + 4 + 4 hoặc tính nhanh 3 × 4 = 12 quả."],
+      Văn: ["Đọc chậm từng câu để hiểu ai đang làm gì và điều gì quan trọng. Dùng chi tiết trong bài để chứng minh ý của con.", "Khi tìm ý chính, hãy tự hỏi: “Đoạn văn này chủ yếu muốn nói điều gì?” rồi trả lời bằng một câu ngắn."],
+      Anh: ["Học từ mới trong cả câu thay vì học riêng lẻ. Đọc câu thành tiếng và chú ý từ nào chỉ người, hành động hoặc sự vật.", "Ví dụ: “She reads a book.” — She là người, reads là hành động, a book là sự vật."],
+      KHTN: ["Khoa học giúp giải thích thế giới bằng quan sát và bằng chứng. Hãy nêu dự đoán trước, thử nghiệm an toàn, rồi ghi lại điều quan sát được.", "Đặt một viên đá ở nơi ấm: đá tan thành nước. Đây là sự thay đổi trạng thái khi nhận nhiệt."],
+      Sử: ["Lịch sử kể lại những việc đã xảy ra. Hãy sắp xếp sự kiện theo thời gian và tìm nguyên nhân, kết quả từ tư liệu.", "Trên dòng thời gian, đặt sự kiện xảy ra trước ở bên trái và sự kiện xảy ra sau ở bên phải."]
+    };
+    const explanation = explanations[subjectShort] || explanations.Toán;
+    lessonTitle.textContent = topic[0];
+    lessonBody.innerHTML = `
+      <article class="lesson-content">
+        <span class="lesson-kicker">BÀI HỌC LỚP ${grade}</span>
         <h3>${topic[0]}</h3>
-        <p>${topic[1]} ${topic[2]}</p>
+        <p>${topic[1]}</p>
+        <p>${explanation[0]}</p>
+        <div class="lesson-example"><strong>Ví dụ dễ hiểu</strong><br>${explanation[1]}</div>
       </article>
-    `).join("") + `
-      <div class="example-box">
-        <strong>Cách học hiệu quả:</strong><br>
-        1. Đọc mục tiêu bài học.<br>
-        2. Xem ví dụ và tự giải thích lại bằng lời.<br>
-        3. Làm bài vận dụng, kiểm tra đáp án và ghi lỗi sai.
-      </div>`;
+      <p class="lesson-hint"><span>✦</span><span>${topic[2]} Đọc lại ví dụ rồi thử kể lại bằng lời của con.</span></p>`;
+    actions.hidden = false;
+    document.querySelector("#lessonStart").innerHTML = "Làm bài luyện tập <span>→</span>";
   }
 
   if (tab === "plan") {
@@ -251,6 +266,8 @@ function renderLessonTab(tab, subjectShort) {
         ["10 phút", "Củng cố", "Tóm tắt quy tắc, chữa một lỗi điển hình và giao bài về nhà."]
       ].map(([time, title, text]) => `<article class="plan-step"><span>${time}</span><strong>${title}</strong><p>${text}</p></article>`).join("")}
     </div>`;
+    actions.hidden = false;
+    document.querySelector("#lessonStart").innerHTML = "Bắt đầu học <span>→</span>";
   }
 }
 
@@ -284,10 +301,27 @@ subjectGrid.addEventListener("click", (event) => {
   if (card) openLesson(card.dataset.subject, card.dataset.name);
 });
 
+lessonBody.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-topic]");
+  if (!button) return;
+  currentTopicIndex = Number(button.dataset.topic);
+  renderLessonTab("explain", currentSubject);
+});
+
 document.querySelectorAll(".lesson-tab").forEach((tab) => {
   tab.addEventListener("click", () => {
     renderLessonTab(tab.dataset.tab, currentSubject);
   });
+});
+
+document.querySelector("#lessonStart").addEventListener("click", () => {
+  const activeTab = document.querySelector(".lesson-tab.active")?.dataset.tab || "roadmap";
+  if (activeTab === "explain") {
+    document.querySelector("#lessonClose").click();
+    openQuiz(currentSubject);
+  } else {
+    renderLessonTab("explain", currentSubject);
+  }
 });
 
 document.querySelector("#lessonClose").addEventListener("click", () => {
@@ -346,10 +380,11 @@ document.querySelectorAll(".nav-item").forEach((item) => {
 });
 
 document.querySelectorAll(".mini-play").forEach((button) => {
-  button.addEventListener("click", () => showToast("Bắt đầu bài học"));
+  button.addEventListener("click", () => openQuiz(button.dataset.subject || "Toán"));
 });
 
 document.querySelector("#continueButton").addEventListener("click", () => openLesson("Toán", "Toán học"));
+document.querySelector("#startLearningButton").addEventListener("click", () => openLesson("Toán", "Toán học"));
 document.querySelector("#searchButton").addEventListener("click", () => showToast("Tìm kiếm bài học"));
 document.querySelector("#notifyButton").addEventListener("click", () => showToast("Con không có thông báo mới"));
 document.querySelector("#profileButton").addEventListener("click", () => showToast("Trang hồ sơ"));
