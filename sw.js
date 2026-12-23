@@ -1,5 +1,5 @@
-const CACHE_NAME = "eduspark-v3";
-const ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./icon.svg"];
+const CACHE_NAME = "eduspark-v4";
+const ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./curriculum.js", "./config.js", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)));

@@ -7,6 +7,12 @@ const lessonOverlay = document.querySelector("#lessonOverlay");
 const lessonBody = document.querySelector("#lessonBody");
 const lessonTitle = document.querySelector("#lessonTitle");
 const lessonGrade = document.querySelector("#lessonGrade");
+const authOverlay = document.querySelector("#authOverlay");
+const authMessage = document.querySelector("#authMessage");
+const authForm = document.querySelector("#authForm");
+const authNameInput = document.querySelector("#authName");
+const sessionStorageKey = "eduspark.supabase.session";
+const localProgressKey = "eduspark.progress";
 let currentSubject = "Toán";
 let quizIndex = 0;
 let quizAnswers = [];
@@ -14,6 +20,18 @@ let quizSeconds = 600;
 let quizTimerId = null;
 let quizActiveSubject = "Toán";
 let currentTopicIndex = 0;
+let authMode = "login";
+let currentUser = null;
+let completedLessons = [];
+
+const savedGrade = Number(localStorage.getItem("eduspark.grade"));
+if (savedGrade >= 1 && savedGrade <= 12) gradeLabel.textContent = `Lớp ${savedGrade}`;
+try {
+  const savedProgress = JSON.parse(localStorage.getItem(localProgressKey) || "null");
+  if (Array.isArray(savedProgress?.completed_lessons)) completedLessons = savedProgress.completed_lessons;
+} catch {
+  localStorage.removeItem(localProgressKey);
+}
 
 const questionBank = {
   Toán: [
@@ -53,47 +71,358 @@ const questionBank = {
   ]
 };
 
-const subjects = [
-  { name: "Toán học", short: "Toán", icon: "∑", color: "#6c63d8", tint: "#f1efff", lessons: "24 bài học" },
-  { name: "Tiếng Việt", short: "Văn", icon: "Aa", color: "#ec82a5", tint: "#fff0f5", lessons: "18 bài học" },
-  { name: "Tiếng Anh", short: "Anh", icon: "A", color: "#56bfa0", tint: "#edf8f4", lessons: "32 bài học" },
-  { name: "Khoa học", short: "KHTN", icon: "⚗", color: "#ff9e62", tint: "#fff4ec", lessons: "21 bài học" },
-  { name: "Lịch sử", short: "Sử", icon: "♜", color: "#5aaee8", tint: "#edf6fd", lessons: "16 bài học" }
-];
-
-const curriculum = {
-  Toán: [
-    ["Đếm và số", "Nhận biết số, thứ tự và phép cộng trừ cơ bản.", "Bắt đầu bằng vật thật, sau đó chuyển sang mô hình số."],
-    ["Hình học cơ bản", "Nhận biết hình, góc, độ dài và đo lường.", "Cho học sinh quan sát, so sánh và vẽ hình."],
-    ["Bài toán có lời văn", "Chuyển dữ kiện thành phép tính có ý nghĩa.", "Tóm tắt: đã cho gì, hỏi gì, làm phép tính nào."]
+const mathQuizByGrade = {
+  1: [
+    ["7 + 5 = ?", ["11", "12", "13", "10"], 1],
+    ["15 - 6 = ?", ["8", "9", "10", "7"], 1],
+    ["Số tiếp theo: 2, 4, 6, ...", ["7", "8", "9", "10"], 1],
+    ["Hình nào có 3 cạnh?", ["Hình vuông", "Hình tròn", "Hình tam giác", "Hình chữ nhật"], 2]
   ],
-  Văn: [
-    ["Nghe - nói", "Phát triển vốn từ và câu văn theo chủ đề.", "Đọc mẫu, nghe bạn nói, trả lời câu hỏi và kể lại."],
-    ["Đọc hiểu", "Tìm ý chính, nhân vật và chi tiết trong văn bản.", "Đọc đoạn văn, gạch ý chính rồi giải thích bằng lời."],
-    ["Viết văn", "Viết câu đủ ý, liên kết ý và trình bày sạch sẽ.", "Lập dàn ý ngắn rồi viết, đọc lại và sửa lỗi."]
+  2: [
+    ["36 + 27 = ?", ["53", "63", "73", "62"], 1],
+    ["80 - 45 = ?", ["35", "45", "25", "34"], 0],
+    ["4 nhóm, mỗi nhóm 3 đồ vật, có tất cả:", ["7", "10", "12", "14"], 2],
+    ["Một giờ có bao nhiêu phút?", ["30", "60", "90", "100"], 1]
   ],
-  Anh: [
-    ["Từ vựng theo chủ đề", "Nhớ từ qua tranh, âm thanh và ngữ cảnh.", "Dùng thẻ 4 bước: nghe - nhìn - nói - viết."],
-    ["Ngữ pháp cơ bản", "Dùng câu đúng cấu trúc trong tình huống.", "Mô hình hóa câu, làm mẫu rồi luyện độc lập."],
-    ["Nghe và giao tiếp", "Nghe ý chính và phản hồi bằng câu ngắn.", "Lắng nghe, bắt ý khóa, nhắc lại và hỏi đáp."]
+  3: [
+    ["7 × 8 = ?", ["54", "56", "64", "48"], 1],
+    ["56 : 7 = ?", ["6", "7", "8", "9"], 2],
+    ["Một nửa của 18 là:", ["8", "9", "10", "12"], 1],
+    ["Chu vi hình vuông cạnh 5 cm là:", ["10 cm", "15 cm", "20 cm", "25 cm"], 2]
   ],
-  KHTN: [
-    ["Quan sát tự nhiên", "Thu thập dữ liệu qua trực quan và thí nghiệm an toàn.", "Quan sát - đặt câu hỏi - kiểm tra - kết luận."],
-    ["Cơ thể và sinh vật", "Nhận biết cấu trúc, chức năng và môi trường sống.", "Liên hệ kiến thức với cơ thể và đời sống."],
-    ["Vật chất và năng lượng", "So sánh chất, chuyển động và các dạng năng lượng.", "Giải thích hiện tượng bằng quan sát và bằng chứng."]
+  4: [
+    ["1 200 + 3 500 = ?", ["4 600", "4 700", "5 700", "4 800"], 1],
+    ["3/8 + 2/8 = ?", ["5/8", "5/16", "1/8", "6/8"], 0],
+    ["6 × 200 = ?", ["1 000", "1 100", "1 200", "1 400"], 2],
+    ["Góc vuông có số đo:", ["45°", "90°", "120°", "180°"], 1]
   ],
-  Sử: [
-    ["Dòng thời gian", "Sắp xếp sự kiện theo trước - sau.", "Xây trục thời gian và tìm mốc quan trọng."],
-    ["Nhân vật lịch sử", "Nêu vai trò và đóng góp của nhân vật.", "Đọc tư liệu, lập bảng vai trò - sự kiện - ý nghĩa."],
-    ["Di sản văn hóa", "Nhận biết di sản địa phương và cách bảo tồn.", "Quan sát tranh tư liệu và thảo luận trách nhiệm."]
+  5: [
+    ["0,7 + 0,25 = ?", ["0,32", "0,85", "0,95", "1,2"], 2],
+    ["30% của 200 là:", ["30", "50", "60", "80"], 2],
+    ["1,2 × 10 = ?", ["1,2", "12", "120", "0,12"], 1],
+    ["Hình hộp chữ nhật có bao nhiêu mặt?", ["4", "5", "6", "8"], 2]
+  ],
+  6: [
+    ["-4 + 9 = ?", ["-13", "-5", "5", "13"], 2],
+    ["Số nào chia hết cho cả 2 và 3?", ["14", "18", "25", "35"], 1],
+    ["2/3 + 1/6 = ?", ["3/9", "5/6", "1/2", "1"], 1],
+    ["x + 5 = 12. x bằng:", ["5", "6", "7", "8"], 2]
+  ],
+  7: [
+    ["1/2 + 1/3 = ?", ["2/5", "5/6", "1/6", "3/6"], 1],
+    ["3x = 18. x bằng:", ["5", "6", "9", "15"], 1],
+    ["2³ = ?", ["6", "8", "9", "12"], 1],
+    ["Tổng ba góc trong một tam giác là:", ["90°", "180°", "270°", "360°"], 1]
+  ],
+  8: [
+    ["2x + 3 = 11. x bằng:", ["3", "4", "5", "7"], 1],
+    ["(x + 2)(x + 3) bằng:", ["x² + 5x + 6", "x² + 6", "x² + x + 6", "2x + 5"], 0],
+    ["Tam giác vuông có hai cạnh góc vuông 3 và 4, cạnh huyền là:", ["5", "6", "7", "8"], 0],
+    ["y = 2x + 1. Khi x = 3, y bằng:", ["6", "7", "8", "9"], 1]
+  ],
+  9: [
+    ["√81 = ?", ["7", "8", "9", "10"], 2],
+    ["x + y = 7, x - y = 1. x bằng:", ["3", "4", "5", "6"], 1],
+    ["Đường tròn bán kính 3 có đường kính:", ["3", "6", "9", "12"], 1],
+    ["Xác suất tung đồng xu được mặt ngửa là:", ["0", "1/4", "1/2", "1"], 2]
+  ],
+  10: [
+    ["x² - 4x + 3 = 0 có nghiệm:", ["1 và 3", "-1 và -3", "0 và 3", "2 và 3"], 0],
+    ["f(x) = 2x + 1. f(3) bằng:", ["6", "7", "8", "9"], 1],
+    ["Một vectơ khác vectơ-không có:", ["độ dài bằng 0", "độ dài dương", "không có hướng", "điểm đầu trùng điểm cuối"], 1],
+    ["Số phần tử của tập {1, 2, 3} là:", ["2", "3", "4", "6"], 1]
+  ],
+  11: [
+    ["sin 30° bằng:", ["0", "1/2", "√2/2", "1"], 1],
+    ["Dãy 3, 7, 11, ... có công sai:", ["3", "4", "7", "11"], 1],
+    ["Đạo hàm của x² là:", ["x", "2x", "x³", "2"], 1],
+    ["cos 0° bằng:", ["0", "1/2", "1", "-1"], 2]
+  ],
+  12: [
+    ["Đạo hàm của 3x² là:", ["3x", "6x", "6x²", "x³"], 1],
+    ["Một nguyên hàm của 2x là:", ["2", "x² + C", "2x² + C", "x + C"], 1],
+    ["∫₀¹ 2x dx bằng:", ["0", "1", "2", "4"], 1],
+    ["Nếu f'(x) > 0 trên một khoảng thì f tăng trên khoảng đó.", ["Đúng", "Sai", "Chỉ khi x = 0", "Không đủ dữ kiện"], 0]
   ]
 };
 
-function stageTopics(subject, grade) {
-  if (grade <= 2) return subject.map(([title, goal]) => [title, goal, "Luyện qua tranh, trò chơi và vật thật phù hợp lớp 1–2."]);
-  if (grade <= 5) return subject.map(([title, goal]) => [title, goal, "Luyện theo mức: quan sát - thực hành - tự giải thích."]);
-  if (grade <= 9) return subject.map(([title, goal, method]) => [title, goal, method + " Rèn tư duy và giải bài có bước rõ ràng."]);
-  return subject.map(([title, goal, method]) => [title, goal, method + " Liên hệ bối cảnh thi cử và ứng dụng thực tế."]);
+const subjectStyles = {
+  "Toán": { icon: "∑", color: "#6757d9", tint: "#f0edff" },
+  "Tiếng Việt": { icon: "Aa", color: "#df6992", tint: "#fff0f5" },
+  "Ngữ văn": { icon: "Aa", color: "#df6992", tint: "#fff0f5" },
+  "Tiếng Anh": { icon: "A", color: "#30a987", tint: "#eaf8f3" },
+  "Tự nhiên và Xã hội": { icon: "✿", color: "#45a982", tint: "#eaf8f3" },
+  "Khoa học": { icon: "⚗", color: "#ec935a", tint: "#fff3e9" },
+  "Khoa học tự nhiên": { icon: "⚗", color: "#ec935a", tint: "#fff3e9" },
+  "Lịch sử và Địa lý": { icon: "◷", color: "#458ed1", tint: "#edf5ff" },
+  "Lịch sử": { icon: "◷", color: "#458ed1", tint: "#edf5ff" },
+  "Địa lý": { icon: "⌖", color: "#458ed1", tint: "#edf5ff" },
+  "Vật lý": { icon: "ϟ", color: "#6757d9", tint: "#f0edff" },
+  "Hóa học": { icon: "⚗", color: "#ec935a", tint: "#fff3e9" },
+  "Sinh học": { icon: "❋", color: "#30a987", tint: "#eaf8f3" },
+  "Đạo đức": { icon: "♡", color: "#df6992", tint: "#fff0f5" },
+  "Giáo dục công dân": { icon: "♡", color: "#df6992", tint: "#fff0f5" },
+  "Giáo dục kinh tế và pháp luật": { icon: "§", color: "#df6992", tint: "#fff0f5" },
+  "Tin học": { icon: "⌘", color: "#458ed1", tint: "#edf5ff" },
+  "Tin học và Công nghệ": { icon: "⌘", color: "#458ed1", tint: "#edf5ff" },
+  "Công nghệ": { icon: "⌘", color: "#458ed1", tint: "#edf5ff" },
+  "Nghệ thuật": { icon: "✧", color: "#df6992", tint: "#fff0f5" },
+  "Giáo dục thể chất": { icon: "↗", color: "#ec935a", tint: "#fff3e9" }
+};
+
+function currentGrade() {
+  return Number(gradeLabel.textContent.replace(/\D/g, "")) || 6;
+}
+
+function quizSubjectFor(subject) {
+  if (subject === "Toán") return "Toán";
+  if (subject.includes("Văn") || subject.includes("Việt")) return "Văn";
+  if (subject.includes("Anh")) return "Anh";
+  if (subject.includes("Khoa học") || subject.includes("Tự nhiên") || subject.includes("Sinh") || subject.includes("Vật lý") || subject.includes("Hóa")) return "KHTN";
+  return "Sử";
+}
+
+function currentQuizQuestions() {
+  if (quizActiveSubject === "Toán") return mathQuizByGrade[currentGrade()] || questionBank.Toán;
+  return questionBank[quizActiveSubject] || questionBank.Sử;
+}
+
+function getSession() {
+  try {
+    return JSON.parse(localStorage.getItem(sessionStorageKey) || "null");
+  } catch {
+    localStorage.removeItem(sessionStorageKey);
+    return null;
+  }
+}
+
+function setAuthMessage(message, type = "info") {
+  authMessage.textContent = message;
+  authMessage.className = `auth-message visible ${type}`;
+}
+
+function setAuthMode(mode) {
+  authMode = mode;
+  const registering = mode === "signup";
+  document.querySelector("#authTitle").textContent = registering ? "Tạo tài khoản" : "Đăng nhập";
+  document.querySelector("#authSubmit").textContent = registering ? "Tạo tài khoản học tập" : "Đăng nhập";
+  document.querySelector("#authSwitch").textContent = registering ? "Đã có tài khoản? Đăng nhập" : "Chưa có tài khoản? Tạo tài khoản mới";
+  authNameInput.hidden = !registering;
+  document.querySelector("#authNameLabel").hidden = !registering;
+  authNameInput.required = registering;
+  document.querySelector("#authPassword").autocomplete = registering ? "new-password" : "current-password";
+  authMessage.className = "auth-message";
+}
+
+function authConfigured() {
+  const config = window.EDUSPARK_CONFIG || {};
+  return /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(config.supabaseUrl || "") && Boolean(config.supabaseAnonKey);
+}
+
+async function supabaseRequest(path, { method = "GET", token, body, prefer } = {}) {
+  const config = window.EDUSPARK_CONFIG;
+  const headers = {
+    "Content-Type": "application/json",
+    apikey: config.supabaseAnonKey
+  };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (prefer) headers.Prefer = prefer;
+  const response = await fetch(`${config.supabaseUrl.replace(/\/$/, "")}${path}`, {
+    method,
+    headers,
+    body: body ? JSON.stringify(body) : undefined
+  });
+  let result = null;
+  try {
+    result = await response.json();
+  } catch {
+    result = null;
+  }
+  if (!response.ok) {
+    throw new Error(result?.msg || result?.message || result?.error_description || result?.error || result?.hint || "Không thể kết nối tài khoản. Vui lòng thử lại.");
+  }
+  return result;
+}
+
+function setSignedInUser(user) {
+  currentUser = user;
+  const displayName = user?.user_metadata?.display_name || user?.email?.split("@")[0] || "Học sinh";
+  document.querySelector("#profileName").textContent = displayName;
+  document.querySelector("#profileCaption").textContent = "Tài khoản học tập";
+  document.querySelector("#authButton").textContent = "Tài khoản";
+  document.querySelector("#authLogout").hidden = false;
+  document.querySelector("#authSwitch").hidden = true;
+  document.querySelector("#authForm").hidden = true;
+  document.querySelector("#authTitle").textContent = "Tài khoản của con";
+  document.querySelector(".auth-intro").textContent = user ? `Đang đồng bộ tiến độ với ${user.email}.` : "Lưu tiến độ học tập và tiếp tục trên các thiết bị của con.";
+}
+
+function setSignedOut() {
+  currentUser = null;
+  document.querySelector("#profileName").textContent = "Khách";
+  document.querySelector("#profileCaption").textContent = "Tài khoản học tập";
+  document.querySelector("#authButton").textContent = "Đăng nhập";
+  document.querySelector("#authLogout").hidden = true;
+  document.querySelector("#authSwitch").hidden = false;
+  document.querySelector("#authForm").hidden = false;
+  setAuthMode("login");
+}
+
+function openAuth() {
+  const session = getSession();
+  authOverlay.classList.add("open");
+  authOverlay.setAttribute("aria-hidden", "false");
+  document.body.style.overflow = "hidden";
+  if (session?.access_token && currentUser) {
+    setSignedInUser(currentUser);
+    authMessage.className = "auth-message";
+    return;
+  }
+  setSignedOut();
+  if (!authConfigured()) {
+    setAuthMessage("Đăng nhập nhiều thiết bị chưa được kết nối. Cần cấu hình dự án Supabase và bật chính sách bảo vệ dữ liệu trước khi tạo tài khoản.", "info");
+    document.querySelector("#authSetupLink").hidden = false;
+  } else {
+    document.querySelector("#authSetupLink").hidden = true;
+  }
+}
+
+function closeAuth() {
+  authOverlay.classList.remove("open");
+  authOverlay.setAttribute("aria-hidden", "true");
+  document.body.style.overflow = "";
+}
+
+async function saveProgress() {
+  const progress = {
+    selected_grade: currentGrade(),
+    completed_lessons: completedLessons
+  };
+  localStorage.setItem(localProgressKey, JSON.stringify(progress));
+  const session = getSession();
+  if (!session?.access_token || !currentUser?.id || !authConfigured()) return;
+  await supabaseRequest("/rest/v1/student_progress?on_conflict=user_id", {
+    method: "POST",
+    token: session.access_token,
+    prefer: "resolution=merge-duplicates,return=minimal",
+    body: {
+      user_id: currentUser.id,
+      selected_grade: progress.selected_grade,
+      completed_lessons: progress.completed_lessons,
+      updated_at: new Date().toISOString()
+    }
+  });
+}
+
+async function loadProgress(session) {
+  if (!session?.access_token || !currentUser?.id || !authConfigured()) return;
+  const rows = await supabaseRequest(`/rest/v1/student_progress?select=selected_grade,completed_lessons&user_id=eq.${encodeURIComponent(currentUser.id)}`, { token: session.access_token });
+  const record = rows?.[0];
+  if (!record) return;
+  if (record.selected_grade >= 1 && record.selected_grade <= 12) {
+    gradeLabel.textContent = `Lớp ${record.selected_grade}`;
+    localStorage.setItem("eduspark.grade", String(record.selected_grade));
+    renderGrades();
+    renderSubjects();
+  }
+  completedLessons = Array.isArray(record.completed_lessons) ? record.completed_lessons : [];
+  syncGradeUi();
+}
+
+async function restoreSession() {
+  const session = getSession();
+  if (!session?.access_token || !authConfigured()) return;
+  let activeSession = session;
+  let user;
+  try {
+    user = await supabaseRequest("/auth/v1/user", { token: activeSession.access_token });
+  } catch {
+    if (!activeSession.refresh_token) {
+      localStorage.removeItem(sessionStorageKey);
+      setSignedOut();
+      return;
+    }
+    try {
+      activeSession = await supabaseRequest("/auth/v1/token?grant_type=refresh_token", {
+        method: "POST",
+        body: { refresh_token: activeSession.refresh_token }
+      });
+      localStorage.setItem(sessionStorageKey, JSON.stringify(activeSession));
+      user = activeSession.user;
+    } catch {
+      localStorage.removeItem(sessionStorageKey);
+      setSignedOut();
+      return;
+    }
+  }
+  setSignedInUser(user);
+  try {
+    await loadProgress(activeSession);
+  } catch {
+    showToast("Đăng nhập được nhưng chưa đồng bộ tiến độ. Hãy kiểm tra cấu hình dữ liệu Supabase.");
+  }
+}
+
+async function signOut() {
+  const session = getSession();
+  try {
+    if (session?.access_token && authConfigured()) {
+      await supabaseRequest("/auth/v1/logout", { method: "POST", token: session.access_token });
+    }
+  } catch (error) {
+    setAuthMessage(`Không thể đăng xuất khỏi máy chủ: ${error.message}`, "error");
+    return;
+  }
+  localStorage.removeItem(sessionStorageKey);
+  setSignedOut();
+  closeAuth();
+}
+
+async function handleAuthSubmit(event) {
+  event.preventDefault();
+  if (!authConfigured()) {
+    setAuthMessage("Chưa kết nối Supabase. Tài khoản chưa thể tạo hoặc đồng bộ cho đến khi hoàn tất cấu hình.", "error");
+    return;
+  }
+  const email = document.querySelector("#authEmail").value.trim();
+  const password = document.querySelector("#authPassword").value;
+  const displayName = authNameInput.value.trim();
+  const path = authMode === "signup" ? "/auth/v1/signup" : "/auth/v1/token?grant_type=password";
+  const payload = authMode === "signup"
+    ? { email, password, data: { display_name: displayName } }
+    : { email, password };
+  const submitButton = document.querySelector("#authSubmit");
+  submitButton.disabled = true;
+  submitButton.textContent = "Đang xử lý…";
+  try {
+    const response = await supabaseRequest(path, { method: "POST", body: payload });
+    if (!response?.access_token) {
+      setAuthMode("login");
+      setAuthMessage("Tài khoản đã được tạo. Hãy mở email để xác nhận, sau đó quay lại đăng nhập.", "success");
+      return;
+    }
+    localStorage.setItem(sessionStorageKey, JSON.stringify(response));
+    setSignedInUser(response.user);
+    closeAuth();
+    showToast(authMode === "signup" ? "Tài khoản đã sẵn sàng" : "Đăng nhập thành công");
+    try {
+      await loadProgress(response);
+    } catch (error) {
+      showToast(`Đã đăng nhập, nhưng chưa tải được tiến độ: ${error.message}`);
+    }
+    if (!completedLessons.length) {
+      try {
+        await saveProgress();
+      } catch (error) {
+        showToast(`Đã đăng nhập nhưng chưa lưu được tiến độ: ${error.message}`);
+      }
+    }
+  } catch (error) {
+    setAuthMessage(error.message, "error");
+  } finally {
+    submitButton.disabled = false;
+    submitButton.textContent = authMode === "signup" ? "Tạo tài khoản học tập" : "Đăng nhập";
+  }
 }
 
 function renderGrades() {
@@ -102,18 +431,38 @@ function renderGrades() {
     const button = document.createElement("button");
     button.textContent = `Lớp ${grade}`;
     button.dataset.grade = grade;
+    button.setAttribute("aria-current", String(grade === currentGrade()));
     gradeMenu.appendChild(button);
   }
 }
 
 function renderSubjects() {
-  subjectGrid.innerHTML = subjects.map((subject) => `
-    <button class="subject-card" data-subject="${subject.short}" data-name="${subject.name}" style="--tint:${subject.tint}">
-      <span class="subject-icon" style="color:${subject.color};background:${subject.tint}">${subject.icon}</span>
-      <strong>${subject.name}</strong>
-      <small>${subject.lessons}</small>
+  const gradeInfo = window.EDUSPARK_CURRICULUM.grades[currentGrade()];
+  subjectGrid.innerHTML = gradeInfo.subjects.map((subject) => {
+    const style = subjectStyles[subject] || { icon: "✦", color: "#6757d9", tint: "#f0edff" };
+    const unitCount = gradeInfo.topics[subject]?.length || 0;
+    return `
+    <button class="subject-card" data-subject="${subject}" style="--tint:${style.tint}">
+      <span class="subject-icon" style="color:${style.color};background:${style.tint}">${style.icon}</span>
+      <strong>${subject}</strong>
+      <small>${unitCount} chủ đề trong lộ trình</small>
     </button>
-  `).join("");
+  `;
+  }).join("");
+}
+
+function syncGradeUi() {
+  const grade = currentGrade();
+  const mathUnits = window.EDUSPARK_CURRICULUM.grades[grade].topics.Toán;
+  const completed = completedLessons.filter((key) => key.startsWith(`${grade}:Toán:`)).length;
+  const percent = Math.min(100, Math.round((completed / mathUnits.length) * 100));
+  document.querySelector("#courseTitle").textContent = mathUnits[0][0];
+  document.querySelector("#courseDescription").textContent = `Lộ trình Toán · Lớp ${grade}`;
+  document.querySelector(".course-meta span:last-child").textContent = `Lớp ${grade}`;
+  document.querySelector("#startLearningButton small").textContent = `Vào bài học Toán lớp ${grade}`;
+  document.querySelector("#courseProgressBar").style.width = `${percent}%`;
+  document.querySelector("#courseProgressLabel").textContent = `${percent}%`;
+  if (!window.EDUSPARK_CURRICULUM.grades[grade].topics[currentSubject]) currentSubject = "Toán";
 }
 
 function showToast(message) {
@@ -123,26 +472,24 @@ function showToast(message) {
   showToast.timer = setTimeout(() => toast.classList.remove("show"), 2200);
 }
 
-function openLesson(subjectShort, subjectName) {
-  const grade = Number(gradeLabel.textContent.replace(/\D/g, "")) || 6;
-  currentSubject = subjectShort;
+function openLesson(subjectName) {
+  const grade = currentGrade();
+  currentSubject = subjectName;
   currentTopicIndex = 0;
   lessonGrade.textContent = `Lớp ${grade} • ${subjectName}`;
   lessonTitle.textContent = subjectName;
   lessonOverlay.classList.add("open");
   lessonOverlay.setAttribute("aria-hidden", "false");
   document.body.style.overflow = "hidden";
-  renderLessonTab("roadmap", subjectShort);
+  renderLessonTab("roadmap", subjectName);
 }
 
-function openQuiz(subjectShort = "Toán") {
-  quizActiveSubject = subjectShort;
+function openQuiz(subject = "Toán") {
+  quizActiveSubject = quizSubjectFor(subject);
   quizIndex = 0;
   quizAnswers = [];
   quizSeconds = 600;
-  const grade = Number(gradeLabel.textContent.replace(/\D/g, "")) || 6;
-  const subjectName = subjects.find((item) => item.short === subjectShort)?.name || "Toán học";
-  document.querySelector("#quizGrade").textContent = `Lớp ${grade} • ${subjectName}`;
+  document.querySelector("#quizGrade").textContent = `Lớp ${currentGrade()} • ${subject}`;
   document.querySelector("#quizOverlay").classList.add("open");
   document.querySelector("#quizOverlay").setAttribute("aria-hidden", "false");
   document.body.style.overflow = "hidden";
@@ -165,7 +512,7 @@ function updateQuizTimer() {
 }
 
 function renderQuestion() {
-  const questions = questionBank[quizActiveSubject] || questionBank.Toán;
+  const questions = currentQuizQuestions();
   const question = questions[quizIndex];
   document.querySelector("#quizProgress").style.width = `${((quizIndex + 1) / questions.length) * 100}%`;
   document.querySelector("#quizBody").innerHTML = `
@@ -186,7 +533,7 @@ function renderQuestion() {
 
 function submitQuiz() {
   clearInterval(quizTimerId);
-  const questions = questionBank[quizActiveSubject] || questionBank.Toán;
+  const questions = currentQuizQuestions();
   let score = 0;
   const feedback = questions.map((question, index) => {
     const correct = quizAnswers[index] === question[2];
@@ -194,6 +541,9 @@ function submitQuiz() {
     return { correct, question, chosen: quizAnswers[index] };
   });
   const point = Math.round((score / questions.length) * 10);
+  const completedKey = `${currentGrade()}:${currentSubject}:${currentTopicIndex}`;
+  if (!completedLessons.includes(completedKey)) completedLessons.push(completedKey);
+  saveProgress().catch((error) => showToast(`Không lưu được tiến độ: ${error.message}`));
   document.querySelector("#quizProgress").style.width = "100%";
   document.querySelector("#quizBody").innerHTML = `
     <div class="ai-result">
@@ -217,8 +567,8 @@ function submitQuiz() {
 
 function renderLessonTab(tab, subjectShort) {
   document.querySelectorAll(".lesson-tab").forEach((item) => item.classList.toggle("active", item.dataset.tab === tab));
-  const grade = Number(gradeLabel.textContent.replace(/\D/g, "")) || 6;
-  const topics = stageTopics(curriculum[subjectShort] || curriculum.Toán, grade);
+  const grade = currentGrade();
+  const topics = window.EDUSPARK_CURRICULUM.grades[grade].topics[subjectShort] || [];
   const topic = topics[currentTopicIndex] || topics[0];
   const actions = document.querySelector("#lessonActions");
 
@@ -242,7 +592,7 @@ function renderLessonTab(tab, subjectShort) {
       KHTN: ["Khoa học giúp giải thích thế giới bằng quan sát và bằng chứng. Hãy nêu dự đoán trước, thử nghiệm an toàn, rồi ghi lại điều quan sát được.", "Đặt một viên đá ở nơi ấm: đá tan thành nước. Đây là sự thay đổi trạng thái khi nhận nhiệt."],
       Sử: ["Lịch sử kể lại những việc đã xảy ra. Hãy sắp xếp sự kiện theo thời gian và tìm nguyên nhân, kết quả từ tư liệu.", "Trên dòng thời gian, đặt sự kiện xảy ra trước ở bên trái và sự kiện xảy ra sau ở bên phải."]
     };
-    const explanation = explanations[subjectShort] || explanations.Toán;
+    const explanation = explanations[quizSubjectFor(subjectShort)] || explanations.Toán;
     lessonTitle.textContent = topic[0];
     lessonBody.innerHTML = `
       <article class="lesson-content">
@@ -273,6 +623,7 @@ function renderLessonTab(tab, subjectShort) {
 
 renderGrades();
 renderSubjects();
+syncGradeUi();
 
 gradeButton.addEventListener("click", () => {
   const open = gradeMenu.classList.toggle("open");
@@ -285,8 +636,13 @@ gradeMenu.addEventListener("click", (event) => {
   gradeLabel.textContent = button.textContent;
   gradeMenu.classList.remove("open");
   gradeButton.setAttribute("aria-expanded", "false");
-  document.querySelector(".course-meta span:last-child").textContent = button.textContent;
-  showToast(`Đã tải lộ trình ${button.textContent}`);
+  renderGrades();
+  renderSubjects();
+  syncGradeUi();
+  localStorage.setItem("eduspark.grade", String(currentGrade()));
+  saveProgress()
+    .then(() => showToast(`Đã mở chương trình ${button.textContent}`))
+    .catch((error) => showToast(`Đã đổi lớp; không lưu được tiến độ: ${error.message}`));
 });
 
 document.addEventListener("click", (event) => {
@@ -298,7 +654,7 @@ document.addEventListener("click", (event) => {
 
 subjectGrid.addEventListener("click", (event) => {
   const card = event.target.closest(".subject-card");
-  if (card) openLesson(card.dataset.subject, card.dataset.name);
+  if (card) openLesson(card.dataset.subject);
 });
 
 lessonBody.addEventListener("click", (event) => {
@@ -320,6 +676,7 @@ document.querySelector("#lessonStart").addEventListener("click", () => {
     document.querySelector("#lessonClose").click();
     openQuiz(currentSubject);
   } else {
+    if (activeTab === "roadmap") currentTopicIndex = 0;
     renderLessonTab("explain", currentSubject);
   }
 });
@@ -349,7 +706,7 @@ document.querySelector("#prevQuestion").addEventListener("click", () => {
 });
 
 document.querySelector("#nextQuestion").addEventListener("click", () => {
-  const questions = questionBank[quizActiveSubject] || questionBank.Toán;
+  const questions = currentQuizQuestions();
   if (quizIndex < questions.length - 1) {
     quizIndex++;
     renderQuestion();
@@ -374,7 +731,7 @@ document.querySelectorAll(".nav-item").forEach((item) => {
     document.querySelectorAll(".nav-item").forEach((nav) => nav.classList.remove("active"));
     item.classList.add("active");
     if (item.dataset.view === "practice") openQuiz(currentSubject);
-    else if (item.dataset.view === "learn") openLesson(currentSubject, subjects.find((subject) => subject.short === currentSubject)?.name || "Toán học");
+    else if (item.dataset.view === "learn") openLesson(currentSubject);
     else if (item.dataset.view !== "home") showToast(`Đang mở ${item.textContent.trim()}`);
   });
 });
@@ -383,14 +740,24 @@ document.querySelectorAll(".mini-play").forEach((button) => {
   button.addEventListener("click", () => openQuiz(button.dataset.subject || "Toán"));
 });
 
-document.querySelector("#continueButton").addEventListener("click", () => openLesson("Toán", "Toán học"));
-document.querySelector("#startLearningButton").addEventListener("click", () => openLesson("Toán", "Toán học"));
+document.querySelector("#continueButton").addEventListener("click", () => openLesson("Toán"));
+document.querySelector("#startLearningButton").addEventListener("click", () => openLesson("Toán"));
 document.querySelector("#searchButton").addEventListener("click", () => showToast("Tìm kiếm bài học"));
 document.querySelector("#notifyButton").addEventListener("click", () => showToast("Con không có thông báo mới"));
-document.querySelector("#profileButton").addEventListener("click", () => showToast("Trang hồ sơ"));
+document.querySelector("#profileButton").addEventListener("click", openAuth);
+document.querySelector("#authButton").addEventListener("click", openAuth);
+document.querySelector("#authSwitch").addEventListener("click", () => setAuthMode(authMode === "login" ? "signup" : "login"));
+document.querySelector("#authForm").addEventListener("submit", handleAuthSubmit);
+document.querySelector("#authLogout").addEventListener("click", signOut);
+document.querySelector("#authClose").addEventListener("click", closeAuth);
+document.querySelector("#authOverlay").addEventListener("click", (event) => {
+  if (event.target === authOverlay) closeAuth();
+});
 document.querySelector("#viewAllSubjects").addEventListener("click", () => showToast("Đã tải đủ môn học của lớp"));
-document.querySelector("#viewAllCourses").addEventListener("click", () => openLesson("Toán", "Toán học"));
+document.querySelector("#viewAllCourses").addEventListener("click", () => openLesson("Toán"));
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
 }
+
+restoreSession();
